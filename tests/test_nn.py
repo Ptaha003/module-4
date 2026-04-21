@@ -31,8 +31,11 @@ def test_avg(t: Tensor) -> None:
 @pytest.mark.task4_4
 @given(tensors(shape=(2, 3, 4)))
 def test_max(t: Tensor) -> None:
-    # TODO: Implement for Task 4.4.
-    raise NotImplementedError("Need to implement for Task 4.4")
+    out = minitorch.max(t, 2)
+    for i in range(t.shape[0]):
+        for j in range(t.shape[1]):
+            expected = max(t[i, j, k] for k in range(t.shape[2]))
+            assert out[i, j, 0] == expected
 
 
 @pytest.mark.task4_4

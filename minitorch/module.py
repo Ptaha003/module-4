@@ -15,8 +15,8 @@ class Module:
 
     """
 
-    _modules: Dict[str, Module]
-    _parameters: Dict[str, Parameter]
+    _modules: Dict[str, "Module"]
+    _parameters: Dict[str, "Parameter"]
     training: bool
 
     def __init__(self) -> None:
@@ -24,20 +24,24 @@ class Module:
         self._parameters = {}
         self.training = True
 
-    def modules(self) -> Sequence[Module]:
+    def modules(self) -> Sequence["Module"]:
         """Return the direct child modules of this module."""
         m: Dict[str, Module] = self.__dict__["_modules"]
         return list(m.values())
 
     def train(self) -> None:
         """Set the mode of this module and all descendent modules to `train`."""
-        raise NotImplementedError("Need to include this file from past assignment.")
+        self.training = True
+        for module in self.modules():
+            module.train()
 
     def eval(self) -> None:
         """Set the mode of this module and all descendent modules to `eval`."""
-        raise NotImplementedError("Need to include this file from past assignment.")
+        self.training = False
+        for module in self.modules():
+            module.eval()
 
-    def named_parameters(self) -> Sequence[Tuple[str, Parameter]]:
+    def named_parameters(self) -> Sequence[Tuple[str, "Parameter"]]:
         """Collect all the parameters of this module and its descendents.
 
         Returns
@@ -45,13 +49,22 @@ class Module:
             The name and `Parameter` of each ancestor parameter.
 
         """
-        raise NotImplementedError("Need to include this file from past assignment.")
+        results = []
 
-    def parameters(self) -> Sequence[Parameter]:
+        for name, param in self.__dict__["_parameters"].items():
+            results.append((name, param))
+
+        for module_name, module in self.__dict__["_modules"].items():
+            for name, param in module.named_parameters():
+                results.append((f"{module_name}.{name}", param))
+
+        return results
+
+    def parameters(self) -> Sequence["Parameter"]:
         """Enumerate over all the parameters of this module and its descendents."""
-        raise NotImplementedError("Need to include this file from past assignment.")
+        return [param for _, param in self.named_parameters()]
 
-    def add_parameter(self, k: str, v: Any) -> Parameter:
+    def add_parameter(self, k: str, v: Any) -> "Parameter":
         """Manually add a parameter. Useful helper for scalar parameters.
 
         Args:
@@ -68,7 +81,7 @@ class Module:
         self.__dict__["_parameters"][k] = val
         return val
 
-    def __setattr__(self, key: str, val: Parameter) -> None:
+    def __setattr__(self, key: str, val: "Parameter") -> None:
         if isinstance(val, Parameter):
             self.__dict__["_parameters"][key] = val
         elif isinstance(val, Module):
@@ -108,7 +121,6 @@ class Module:
 
         main_str = self.__class__.__name__ + "("
         if lines:
-            # simple one-liner info, which most builtin Modules will use
             main_str += "\n  " + "\n  ".join(lines) + "\n"
 
         main_str += ")"
